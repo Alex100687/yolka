@@ -1,0 +1,980 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer"><meta name="application-name" content="fir-tg-v3"><title>Ёлка желаний</title></head><body>
+<div id="fir-wishes" lang="ru" aria-label="Общая ёлка. Ёлка желаний">
+  <div class="syncbar"><div id="fw-sync" role="status">Подключаюсь к ёлке…</div><button id="fw-show" type="button" disabled>Превью поста</button></div>
+  <dialog id="fw-dialog"><div class="poster"><h3>Ёлка желаний</h3><span id="fw-progress" role="status">Готовлю анимацию…</span><img id="fw-movie" alt="Вращение ёлки с текущими игрушками" hidden><button type="button" class="fw-alt" id="fw-hide">К ёлке</button></div></dialog>
+  <div class="fw-room">
+    <section class="fw-hall" aria-labelledby="fw-name">
+      <header><h2 id="fw-name">Ёлка желаний</h2><span id="fw-total"></span></header>
+      <div class="fw-scene" id="fw-scene" role="group" aria-label="Объёмная ёлка. Потяните для вращения, разведите пальцы для увеличения.">
+        <canvas width="720" height="832" id="fw-pine" aria-hidden="true"></canvas>
+        <span id="fw-status" role="status">Загружаю 3D-сцену…</span>
+        <div id="fw-hung"></div>
+      </div>
+      <div class="fw-nav" role="group" aria-label="Управление камерой">
+        <button type="button" id="fw-left" aria-label="Повернуть влево"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.6 7M3 4v6h6"/></svg></button>
+        <span>360°</span>
+        <button type="button" id="fw-right" aria-label="Повернуть вправо"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-1.6 7M21 4v6h-6"/></svg></button>
+        <i></i>
+        <button type="button" id="fw-out" aria-label="Отдалить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button type="button" id="fw-in" aria-label="Приблизить"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+      </div>
+    </section>
+    <section class="fw-pane" aria-label="Мастерская игрушек">
+      <div id="fw-welcome" class="fw-page fw-centered" hidden><span>Подключаюсь к общей ёлке…</span></div>
+<div id="fw-write" class="fw-page">
+        <button type="button" class="fw-sample" id="fw-preview" disabled aria-label="Взять игрушку и перетащить на ёлку" aria-describedby="fw-how fw-keys"></button>
+        <div class="fw-field">
+          <label for="fw-wish">Ваше пожелание</label>
+          <textarea id="fw-wish" rows="3" maxlength="160" placeholder="Чего хочется в новом году?" aria-describedby="fw-secret"></textarea>
+        </div>
+        <div class="fw-actions">
+          <div class="fw-instruction" id="fw-how" role="status">Перетащите игрушку на ёлку</div>
+          <span class="fw-note" id="fw-rule">Одна игрушка на браузер</span>
+          <span class="fw-note" id="fw-secret">
+            <svg width="14" height="15" viewBox="0 0 16 17" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.7" y="7" width="10.6" height="8" rx="2"/><path d="M4.6 7V5a3.4 3.4 0 0 1 6.8 0v2M8 10v2"/></svg>Текст видите только вы
+          </span>
+        </div>
+      </div>
+      <div id="fw-inspect" class="fw-page fw-centered" hidden>
+        <div class="fw-sample" id="fw-detail" role="img" aria-label="Игрушка крупным планом"></div>
+        <div class="fw-step"><h3 id="fw-owner"></h3><span id="fw-rights">Только просмотр</span></div>
+        <button type="button" class="fw-alt" id="fw-back">Вернуться</button>
+      </div>
+      <div id="fw-done" class="fw-page fw-centered" hidden>
+        <div class="fw-step"><h3>Ваша игрушка на ёлке!</h3><span>Так её видят другие</span></div>
+        <div id="fw-guest" class="fw-scene" role="img" aria-label="Та же ёлка на экране второго гостя">
+          <canvas width="540" height="624" id="fw-copy" aria-hidden="true"></canvas>
+        </div>
+        <div class="fw-limit" id="fw-limit">Одна игрушка на браузер</div>
+      </div>
+    </section>
+  </div>
+  <div id="fw-ghost" hidden aria-hidden="true"></div>
+  <div id="fw-keys" class="fw-voice">Для управления с клавиатуры перемещайте игрушку стрелками, нажмите Enter, чтобы повесить, или Escape, чтобы отменить.</div>
+  <div class="fw-voice" aria-live="polite" id="fw-voice"></div>
+</div>
+<style>
+#fir-wishes{
+  --paper:light-dark(#fffefa,#202723);--scene:light-dark(#edf3ef,#172821);
+  --ink:light-dark(#173d35,#f1f6ec);--calm:light-dark(#506961,#b3c9c1);
+  --edge:light-dark(#c6d6ce,#455e54);--gold:light-dark(#b5761c,#ffd580);
+  --key:light-dark(#155544,#b0e5c7);--keytext:light-dark(#fffefa,#0e382a);
+  --focus:light-dark(#1052a4,#f5c168);--pin:light-dark(#fffdf3,#ecf9ef);
+  --warn:light-dark(#a12531,#ffaba7);
+  color:var(--ink);font:400 15px/1.4 system-ui,sans-serif;container-type:inline-size;position:relative;
+}
+#fir-wishes *{box-sizing:border-box}
+#fir-wishes [hidden]{display:none!important}
+#fir-wishes .fw-room{display:grid;grid-template-columns:55fr 45fr;border:1px solid var(--edge);background:var(--paper);border-radius:20px;overflow:hidden}
+#fir-wishes .fw-hall{background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--scene),var(--paper) 48%),var(--scene) 72%);min-width:0;display:flex;flex-direction:column;justify-content:center;position:relative}
+#fir-wishes header{padding:18px 20px 2px;display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;justify-content:space-between}
+#fir-wishes h2,#fir-wishes h3{margin:0;color:var(--ink);font:normal 28px/1.12 Georgia,serif;letter-spacing:-.7px}
+#fir-wishes h3{font-size:25px}
+#fir-wishes #fw-total{color:var(--calm);font-size:14px;font-variant-numeric:tabular-nums}
+#fir-wishes .fw-scene{position:relative;isolation:isolate;width:min(100%,385px);aspect-ratio:360/416;margin:0 auto}
+#fir-wishes canvas,#fir-wishes .fw-scene>div{display:block;width:100%;height:100%;position:absolute;inset:0}
+#fir-wishes .fw-pane{align-self:stretch;min-width:0;display:grid;place-items:center;padding:0 clamp(19px,4cqw,38px) 20px}
+#fir-wishes .fw-page{width:100%;display:flex;flex-direction:column;gap:19px;min-width:0}
+#fir-wishes .fw-centered{align-items:center;text-align:center;gap:22px}
+#fir-wishes .fw-step{display:grid;gap:6px;max-width:230px}
+#fir-wishes .fw-step span{color:var(--calm);text-wrap:balance}
+#fir-wishes .fw-field,#fir-wishes .fw-actions{display:grid;gap:9px;min-width:0}
+#fir-wishes label{font-size:16px;line-height:1.35;font-weight:550}
+#fir-wishes textarea{width:100%;resize:none;padding:11px 13px;border:1px solid var(--edge);color:var(--ink);background:var(--paper);border-radius:12px;font:inherit;font-size:16px;display:block;box-shadow:none}
+#fir-wishes textarea::placeholder{color:var(--calm)}
+#fir-wishes button{font:inherit;line-height:1.25;color:inherit;cursor:pointer;touch-action:manipulation;box-shadow:none;outline-offset:3px}
+#fir-wishes button:focus-visible,#fir-wishes textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#fir-wishes button.fw-alt{background:var(--key);color:var(--keytext);border:1px solid transparent;width:100%;border-radius:12px;min-height:45px;padding:11px 9px;font-weight:550}
+#fir-wishes button.fw-alt{background:var(--paper);border-color:var(--edge);color:var(--ink);font-weight:500}
+#fir-wishes button.fw-alt:hover{filter:brightness(.93)}
+#fir-wishes button:disabled{opacity:.52;cursor:default}
+#fir-wishes .fw-note{color:var(--calm);font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;text-align:center}
+#fir-wishes .fw-note svg{flex-shrink:0}
+#fir-wishes .fw-sample{height:clamp(142px,23cqw,182px);position:relative;align-self:stretch;display:grid;place-items:center}
+#fir-wishes .fw-sample>svg{height:100%;position:absolute;overflow:visible;max-width:100%;display:block}
+#fir-wishes .fw-sample:before,#fir-wishes .fw-sample:after{content:"✦";position:absolute;color:var(--gold);line-height:1;left:8%;top:32%;font-size:19px}
+#fir-wishes .fw-sample:after{left:auto;right:9%;top:72%;font-size:14px}
+#fir-wishes .fw-sample:empty:after,#fir-wishes .fw-sample:empty:before{display:none}
+#fir-wishes .fw-sample:empty{border:1px dashed var(--edge);width:100px;height:100px;border-radius:50%;margin:24px auto}
+#fir-wishes #fw-scene{touch-action:none;cursor:grab;user-select:none;overflow:hidden}
+#fir-wishes #fw-scene.drag,#fir-wishes #fw-scene.drag button{cursor:grabbing}
+#fir-wishes #fw-scene>div{pointer-events:none}
+#fir-wishes #fw-scene button{pointer-events:auto;touch-action:none}
+#fir-wishes #fw-scene .fw-toy:hover{box-shadow:0 0 0 1.5px #fff3bc}
+#fir-wishes #fw-status{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:32px;color:var(--ink)}
+#fir-wishes .fw-nav{display:flex;align-items:center;justify-content:center;gap:3px;padding:2px 6px 12px;color:var(--ink)}
+#fir-wishes .fw-nav i{height:20px;width:1px;background:var(--edge);margin:0 11px}
+#fir-wishes .fw-nav span{font-size:14px;font-weight:550}
+#fir-wishes .fw-nav button{background:transparent;border:none;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;padding:0}
+#fir-wishes .fw-nav button:enabled:hover{background:var(--paper)}
+#fir-wishes .fw-nav svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px}
+#fir-wishes .fw-spot{position:absolute;transform:translate(-50%,-50%);width:44px;aspect-ratio:1/1;display:grid;place-items:center;padding:0;min-height:0;min-width:0;background:none;border:0;border-radius:50%}
+#fir-wishes #fw-preview{width:100%;margin:0;padding:0;border:0;background:transparent;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#fir-wishes #fw-preview[disabled]{cursor:default}
+#fir-wishes #fw-preview>svg{pointer-events:none;transition:transform .16s ease}
+#fir-wishes #fw-preview.carrying{cursor:grabbing}
+#fir-wishes #fw-preview.carrying>svg{opacity:.22}
+#fir-wishes #fw-ghost{position:absolute;z-index:200;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;aspect-ratio:1;filter:drop-shadow(0 3px 4px #14382955)}
+#fir-wishes #fw-ghost svg{width:100%;height:100%;display:block;overflow:visible}
+#fir-wishes #fw-ghost[data-state="ok"]{box-shadow:0 0 0 1.5px #fff6bd,0 0 12px 3px #ffd37673}
+#fir-wishes #fw-ghost[data-state="taken"]{box-shadow:0 0 0 3px #d43244,0 0 0 5px #ffefe1}
+#fir-wishes #fw-ghost[data-state="taken"] svg{opacity:.58}
+#fir-wishes .fw-instruction,#fir-wishes .fw-limit{border-radius:12px;background:var(--scene);color:var(--ink);font-weight:550;min-height:45px;padding:10px 8px;display:grid;place-items:center;text-align:center;line-height:1.32;font-size:14px}
+#fir-wishes .fw-instruction.invalid{color:var(--warn)}
+#fir-wishes .fw-limit{width:100%;font-weight:500}
+#fir-wishes .fw-spot:focus-visible{outline-color:var(--pin);box-shadow:0 0 0 5px var(--pin-ink)}
+#fir-wishes .fw-new:after{content:"";position:absolute;inset:4%;border:1.5px solid #fff4ad;border-radius:50%;animation:fw-wave 1.7s ease-out 2 forwards;pointer-events:none}
+#fir-wishes #fw-guest{width:min(100%,202px);background:var(--scene);border-radius:12px;box-shadow:0 0 0 1px var(--edge);overflow:hidden}
+#fir-wishes #fw-done{padding-top:18px;gap:14px}
+#fir-wishes .fw-voice{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@keyframes fw-wave{from{transform:scale(.75);opacity:1}to{transform:scale(1.7);opacity:0}}
+@media(hover:hover){
+ #fir-wishes #fw-preview:not(.carrying):hover>svg{transform:translateY(-3px) scale(1.045)}
+}
+@container (max-width:590px){
+ #fir-wishes .fw-room{grid-template-columns:minmax(0,1fr)}
+ #fir-wishes header{padding:15px 19px 0}
+ #fir-wishes h2{font-size:25px}
+ #fir-wishes h3{font-size:22px}
+ #fir-wishes .fw-scene{width:min(100%,333px)}
+ #fir-wishes .fw-pane{padding:16px;min-height:182px}
+ #fir-wishes .fw-page{display:grid;grid-template-columns:minmax(74px,29%) minmax(0,1fr);align-items:center;gap:12px}
+ #fir-wishes .fw-sample{height:auto;min-height:99px;width:100%}
+ #fir-wishes .fw-sample:empty{height:68px;min-height:0;width:68px;margin:auto}
+ #fir-wishes .fw-sample:after,#fir-wishes .fw-sample:before{display:none}
+ #fir-wishes .fw-field{gap:5px}
+ #fir-wishes textarea{padding:8px 10px;line-height:1.3}
+ #fir-wishes .fw-actions,#fir-wishes .fw-page>button.fw-alt{grid-column:1/-1}
+ #fir-wishes .fw-step{justify-self:center}
+ #fir-wishes #fw-done{grid-template-columns:minmax(92px,34%) minmax(0,1fr);padding:0}
+ #fir-wishes #fw-done .fw-step{grid-column:2;grid-row:1}
+ #fir-wishes #fw-guest{grid-column:1;grid-row:1;width:min(100%,117px)}
+ #fir-wishes .fw-limit{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){
+ #fir-wishes *{animation:none!important;transition:none!important}
+ #fir-wishes .fw-new:after{opacity:.8}
+}
+
+html,body{margin:0;min-height:100%;background:light-dark(#edf3ef,#172821)}
+body{display:grid;place-items:center;min-height:100svh}
+#fir-wishes{width:min(100%,850px);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#fw-sync{min-height:22px;text-align:center;padding:5px 12px;color:var(--calm);font-size:14px}
+#fir-wishes #fw-welcome{display:flex;padding:22px}
+#fir-wishes #fw-preview:empty{border:1.5px dashed var(--edge);width:90px;height:90px;border-radius:50%;margin:16px auto}
+#fir-wishes #fw-welcome span{max-width:290px}
+@media(max-width:590px){
+#fir-wishes .fw-room{border-radius:0;border-left:none;border-right:none}
+#fir-wishes #fw-preview:empty{width:63px;height:63px;margin:auto}
+#fir-wishes .fw-hall header{padding:10px 15px 0}
+#fir-wishes #fw-scene{width:min(100%,333px,max(240px,calc((100svh - 348px)*.865)))}
+#fir-wishes .fw-nav{padding:0 6px 6px}
+#fir-wishes .fw-pane{padding:12px 16px}
+#fir-wishes .fw-actions{gap:5px}
+#fir-wishes .fw-instruction{min-height:32px;padding:6px}
+#fir-wishes .fw-field textarea{height:74px}
+}
+
+#fir-wishes .syncbar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding-block:4px}
+#fir-wishes #fw-sync{font-size:13px;padding:4px 8px}
+#fir-wishes #fw-show{background:transparent;text-decoration:underline;text-underline-offset:3px;border:0;color:var(--ink);padding:10px 6px;font-size:14px}
+#fir-wishes #fw-dialog{padding:0;border:1px solid var(--edge);background:var(--paper);color:var(--ink);border-radius:16px;max-width:min(94vw,390px)}
+#fir-wishes #fw-dialog::backdrop{background:#10262288}
+#fir-wishes .poster{width:min(90vw,380px);padding:18px;text-align:center;display:grid;gap:12px}
+#fir-wishes #fw-movie{width:100%;border-radius:12px}
+</style>
+<script type="module">
+(async()=>{
+  const root=document.getElementById("fir-wishes");
+  const el=id=>root.querySelector("#fw-"+id);
+  const pine=el("pine"),copy=el("copy");
+  const pi=Math.PI,tau=2*pi;
+  const status=el("status");
+  const area=el("scene");
+  const T=await import("./three.mjs");
+  // Ordinary links have no external SDK or sign-in dependency.
+  const launch=new URLSearchParams(location.search).get("app")||"";
+  if(launch&&!window.Telegram?.WebApp){
+    await new Promise(done=>{
+      const sdk=document.createElement("script");
+      sdk.src="https://telegram.org/js/telegram-web-app.js?65";
+      sdk.onload=sdk.onerror=done;document.head.appendChild(sdk);
+      setTimeout(done,8500);
+    });
+  }
+  const tg=window.Telegram?.WebApp;
+  const guestKey="wish-tree-2027:guest";
+  const isGuest=v=>typeof v==="string"&&/^[0-9a-f]{64}$/.test(v);
+  function browserGuest(){
+    try{const id=localStorage.getItem(guestKey);if(isGuest(id))return id}catch{}
+    const id=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join("");
+    try{localStorage.setItem(guestKey,id);return localStorage.getItem(guestKey)||id}catch{}
+    try{
+      const saved=document.cookie.split(/;\s*/).find(c=>c.startsWith("firGuest="))?.slice(9);
+      if(isGuest(saved))return saved;
+      document.cookie="firGuest="+id+"; Max-Age=31536000; Path=/; SameSite=Lax; Secure";
+    }catch{}
+    return id;
+  }
+  const guest=launch?"":browserGuest();
+  window.addEventListener("storage",ev=>{
+    if(ev.key===guestKey && isGuest(ev.newValue) && guest!==ev.newValue)location.reload();
+  });
+  const demo=false;
+  if(tg?.initData){
+    tg.ready();tg.expand();
+    if(tg.isVersionAtLeast("7.7"))tg.disableVerticalSwipes();
+  }
+  let pending=false,canPlace=demo,cursor=0,requesting=false,lastSync=0;
+  const sync=t=>{if(el("sync").textContent!==t)el("sync").textContent=t};
+  const palettes=[
+    ["#a32236","#ec4c45","#fc9272","#ffe9b0"],
+    ["#8b4813","#f3a229","#ffdc75","#fff6d5"],
+    ["#254487","#4e89cf","#aedfff","#fff2c9"],
+    ["#615096","#9174c8","#dac6ff","#fff0ca"],
+    ["#923459","#e56a8f","#ffb5bf","#fff4d9"],
+    ["#075666","#22a7ae","#86ebe5","#ffefbf"],
+    ["#a74b29","#ff7942","#ffbc76","#fff4dc"]
+  ];
+  function fromWords(value){
+    const text=value.normalize("NFC").trim().replace(/\s+/gu," ").toLowerCase();
+    if(!text)return null;
+    const words=text.split(" ");
+    let m=31;
+    for (const letter of text) m=(Math.imul(m,131)+letter.codePointAt(0))>>>0;
+    const lobes=4+(words.length-1)%10;
+    const curve=words.reduce((sum,w,i)=>sum+(i+1)*Array.from(w).length,0)%9;
+    return [lobes,curve,m%palettes.length,(m>>>9)%4,(m>>>14)%4,(m>>>18)%8];
+  }
+  const center=(angle,r)=>[+(Math.sin(angle)*r).toFixed(2),+(-Math.cos(angle)*r).toFixed(2)].join(" ");
+  function toy(info,big=false){
+    const [n,curve,ix,style,core,deco]=info, [shade,base,glint,cream]=palettes[ix];
+    const a=pi/n, inset=12.1+curve*.78,shoulder=style===0?.12:style===1?.4:style===2?.8:.96;
+    const top=20;
+    const start=center(-a,inset),end=center(a,inset),bot=center(0,top);
+    const right="C"+center(a*shoulder,20.7)+" "+center(a*.94,inset+1.6)+" "+end;
+    const left="C"+center(-a*.94,inset+1.6)+" "+center(-a*shoulder,20.7)+" "+bot;
+    let body='<path d="M0 -'+(big?40:30)+' V-23" stroke="#cf9742" stroke-width=".58"/><circle cy="-23" r="2" fill="none" stroke="#e4b151" stroke-width=".8"/><rect x="-3.7" y="-22" width="7.4" height="4.3" rx="1" fill="#d59631" stroke="#f9da8d" stroke-width=".55"/><path d="M-2 -21v3M0 -21v3M2 -21v3" stroke="#ffe0a2" stroke-width=".75"/>';
+    let outline="M"+start;
+    for(let i=0;i<n;i++){
+      const b=2*a*i;
+      outline+="C"+center(b-a*.94,inset+1.6)+" "+center(b-a*shoulder,20.7)+" "+center(b,20)+"C"+center(b+a*shoulder,20.7)+" "+center(b+a*.94,inset+1.6)+" "+center(b+a,inset);
+    }
+    body+='<path d="'+outline+'Z" stroke="'+cream+'" stroke-width="1.85" fill="'+base+'"/>';
+    for(let i=0;i<n;i++){
+      const sign=core===2 && i%2? -1:1;
+      body+='<g transform="rotate('+(360*i/n)+') scale('+sign+' 1)">';
+      body+='<path d="M0 0 L'+start+left+'Z" fill="'+(deco%2?base:glint)+'"/>';
+      body+='<path d="M0 0 L'+bot+right+'Z" fill="'+(deco%2?shade:base)+'"/>';
+      body+='<path d="M0 0L'+end+'" stroke="'+cream+'" stroke-width=".32"/>';
+      if(core===0||core===3) body+='<path d="M0 -3Q'+center(a*.84,9)+' 0 -15 Q'+center(-a*.84,9)+' 0 -3" fill="'+cream+'"/><path d="M0 -13V-5" stroke="'+shade+'" stroke-width=".55"/>';
+      else body+='<path d="M0 -2L'+center(-a*.68,9)+' 0 -14.6 '+center(a*.68,9)+'Z" fill="'+(core===1?cream:glint)+'"/><circle cy="-9" r="1" fill="'+shade+'"/>';
+      if(deco>3)body+='<path d="M'+center(-a*.53,inset+.5)+' Q0 -20 '+center(a*.53,inset+.5)+'" fill="none" stroke="'+cream+'" stroke-width=".59"/>';
+      else body+='<circle cy="-17" r=".89" fill="'+cream+'"/>';
+      body+='</g>';
+    }
+    body+='<path d="'+outline+'Z" stroke="'+cream+'" stroke-width=".68" fill="none"/><circle r="5" fill="'+shade+'" stroke="'+cream+'" stroke-width=".75"/><circle r="3" fill="#efb34d"/><path d="M0 -3.1 L.9 -1 3.1 0 .9 1 0 3.1 -.9 1 -3.1 0 -.9 -1Z" fill="#fff9cd"/>';
+    return '<svg viewBox="'+(big?'-30 -40 60 66':'-26 -26 52 52')+'" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">'+body+'</svg>';
+  }
+  const scene=new T.Scene(), camera=new T.PerspectiveCamera(18,360/416,10,3000);
+  const V=(x,y,z)=>new T.Vector3(x,y,z);
+  const polar=(a,h,r)=>V(Math.sin(a)*r,h,Math.cos(a)*r);
+  const clamp=T.MathUtils.clamp;
+  const surface=pine.getContext("webgl2",{antialias:true,alpha:true,preserveDrawingBuffer:true});
+  const renderer=surface?new T.WebGLRenderer({canvas:pine,context:surface,alpha:true,antialias:true,preserveDrawingBuffer:true}):null;
+  if(renderer){
+    renderer.setClearColor(0,0);
+    renderer.setPixelRatio(Math.min(2,Math.max(1.5,devicePixelRatio)));
+    renderer.setSize(400,462,false);
+  }
+  let seed=772138;
+  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const solid=(color,shine=15)=>new T.MeshPhongMaterial({color,shininess:shine,specular:0x403931});
+  const plain=color=>new T.MeshBasicMaterial({color});
+  function add(geometry,material,x=0,y=0,z=0,parent=scene){
+    const obj=new T.Mesh(geometry,material);obj.position.set(x,y,z);parent.add(obj);return obj;
+  }
+  const lamp=new T.DirectionalLight(0xfff6df,2.1);
+  lamp.position.set(-380,700,460);
+  scene.add(lamp,new T.HemisphereLight(0xfffefe,0xb7d2ca,1.58));
+  const edge=new T.DirectionalLight(0xd0eeff,1.5);
+  edge.position.set(550,360,-520);scene.add(edge);
+  const gold=solid(0xe4a039,54);
+  const tube=(rt,rb,h,count=18)=>new T.CylinderGeometry(rt,rb,h,count);
+  add(tube(3,10,344),solid(0x714832),0,188);
+  add(tube(37,29,44,40),solid(0xab592b),0,28);
+  for(let i=0;i<32;i++){
+    const a=tau*i/32;
+    const slat=add(new T.BoxGeometry(5.2,44,2.1),solid(i%2?0xc4783e:0xb76a34),...polar(a,28,33.3).toArray());
+    slat.rotation.order="YXZ";slat.rotation.y=a;slat.rotation.x=.175;
+  }
+  for(const [h,r] of [[17,32.4],[21,33],[46,38]]){
+    add(new T.TorusGeometry(r,1.35,7,40),gold,0,h).rotation.x=pi/2;
+  }
+  function softTexture(rgb){
+    const canvas=document.createElement("canvas");canvas.width=canvas.height=96;
+    const c=canvas.getContext("2d"),gradient=c.createRadialGradient(48,48,0,48,48,48);
+    for(const [t,o] of [[0,1],[.3,.52],[.68,.17],[1,0]])gradient.addColorStop(t,"rgba("+rgb+","+o+")");
+    c.fillStyle=gradient;c.fillRect(0,0,96,96);
+    const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;return texture;
+  }
+  const shadow=add(new T.PlaneGeometry(368,252),new T.MeshBasicMaterial({transparent:true,opacity:.46,map:softTexture("24,67,48"),depthWrite:false}),0,5);
+  shadow.rotation.x=-pi/2;
+  const pts=[],colors=[];
+  function triangle(a,b,c,shade){
+    pts.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);
+    const color=new T.Color(shade);
+    for(let i=0;i<3;i++)colors.push(color.r,color.g,color.b);
+  }
+  const stars=[];
+  for(let i=0;i<10;i++){
+    const a=i*pi/5,r=i%2?11.2:24;
+    stars.push(V(Math.sin(a)*r,374+Math.cos(a)*r,0));
+  }
+  for(let i=0;i<10;i++){
+    const p=stars[i],q=stars[(i+1)%10];
+    triangle(p,q,V(0,374,8),i%2?0xffdc75:0xde9327);
+    triangle(p,q,V(0,374,-8),i%2?0xe19023:0xffe185);
+  }
+  function leaf(a,b,width,tint){
+    const delta=b.clone().sub(a);
+    const across=V(-delta.z,0,delta.x).normalize().multiplyScalar(width);
+    const mid=a.clone().lerp(b,.54);
+    const peak=mid.clone();peak.y+=width*.56;
+    const left=mid.clone().add(across),right=mid.clone().sub(across);
+    const dark=tint.clone().multiplyScalar(.69);
+    triangle(a,peak,left,dark);triangle(a,right,peak,dark);
+    triangle(left,peak,b,tint);triangle(right,b,peak,tint.clone().multiplyScalar(.83));
+  }
+  const pineColors=[0x15503e,0x1d6249,0x206b53,0x267558,0x347d60,0x448969].map(v=>new T.Color(v));
+  for(let row=0;row<14;row++){
+    const h=349-22.1*row,r=11+10.1*row,n=7+row*2;
+    const phase=rnd()*tau;
+    for(let i=0;i<n;i++){
+      const a=phase+tau*i/n;
+      const span=r*(.92+rnd()*.105);
+      const y=h+(rnd()-.5)*9;
+      const lift=19+span*.31;
+      const branch=t=>polar(a,y+lift*(1-t)-Math.sin(t*pi)*(5+.052*span),span*t);
+      const b=branch(1),base=branch(0);
+      const light=.85+rnd()*.56+.17*Math.cos(a+.68);
+      const color=v=>pineColors[Math.max(0,Math.min(5,v))].clone().multiplyScalar(light);
+      triangle(base,polar(a-tau/n*.8,y-7,span*.78),polar(a+tau/n*.8,y-7,span*.78),color(0).multiplyScalar(.72));
+      leaf(base,b,Math.min(22,r*.32),color(0));
+      for(let j=0;j<5;j++){
+        const f=.24+j*.15;
+        const u=branch(f),v=branch(f+.17);
+        const w=Math.min(r*.34,16)*(1.13-f*.27);
+        const side=polar(a+pi*.5,0,w);
+        triangle(u.clone().add(side),u.clone().sub(side),v.clone().sub(side),color(0));
+        triangle(u.clone().add(side),v.clone().sub(side),v.clone().add(side),color(0));
+      }
+      const m=3+Math.floor(span/9);
+      for(let j=1;j<=m;j++){
+        const t=.19+.78*j/m,p=branch(t);
+        const len=(.46+.54*row/13)*(28-10*t)*(.77+rnd()*.4);
+        for(const z of [-1,1]){
+          const alpha=a+z*(.66+rnd()*.62);
+          const tip=p.clone().add(polar(alpha,(rnd()-.65)*len,len));
+          const hue=1+Math.floor(rnd()*2.9);
+          leaf(p,tip,len*.34,color(hue-1));
+          const transverse=polar(alpha+pi/2,0,1);
+          for(let k=0;k<6;k++){
+            const start=p.clone().lerp(tip,.13*k);
+            const end=p.clone().lerp(tip,.13*k+.39).addScaledVector(transverse,(k%2?1:-1)*len*(.24+rnd()*.2));
+            end.y+=len*(rnd()-.25)*.43;
+            const thick=polar(alpha,.13,1.57);
+            triangle(start.clone().add(thick),start.clone().sub(thick),end,color(hue+(rnd()>.64?1:0)));
+          }
+        }
+        const up=p.clone().add(polar(a+.64*(rnd()-.5),len*.51,len*.77));
+        leaf(p,up,len*.195,color(3));
+      }
+    }
+  }
+  const canopy=new T.BufferGeometry();
+  canopy.setAttribute("position",new T.Float32BufferAttribute(pts,3));
+  canopy.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  const pineMesh=add(canopy,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+  pts.length=colors.length=0;
+  const strand=[],bulbs=[],dots=[];
+  function garland(t){
+    const a=tau*t*5.6-.42;
+    const y=332-271*t+6*Math.cos(3*a);
+    return polar(a,y,24+121*t+1.6*Math.cos(3*a));
+  }
+  for(let i=0;i<=420;i++)strand.push(garland(i/420));
+  const wire=new T.BufferGeometry().setFromPoints(strand);
+  scene.add(new T.Line(wire,new T.LineBasicMaterial({color:0xe9bd75,transparent:true,opacity:.82})));
+  for(let j=0;j<187;j++){
+    const u=j/187,t=(Math.sqrt(.0529+2.92*u)-.23)/1.46;
+    bulbs.push(garland(t));
+  }
+  const bulbMesh=new T.InstancedMesh(new T.SphereGeometry(1.85,7,6),plain(0xfff5bc),bulbs.length);
+  bulbs.forEach((v,i)=>bulbMesh.setMatrixAt(i,new T.Matrix4().makeTranslation(v.x,v.y,v.z)));scene.add(bulbMesh);
+  const lights=new T.Points(new T.BufferGeometry().setFromPoints(bulbs),new T.PointsMaterial({map:softTexture("255,205,93"),size:64,transparent:true,depthWrite:false,opacity:.8,blending:T.AdditiveBlending}));
+  scene.add(lights);
+  for(let i=0;i<180;i++)dots.push(polar(tau*rnd(),44+rnd()*348,185+rnd()*185));
+  scene.add(new T.Points(new T.BufferGeometry().setFromPoints(dots),new T.PointsMaterial({size:7,color:0xdfb66f,transparent:true,opacity:.52,depthWrite:false})));
+  const records=new Map();
+  const rimRadius=y=>33+(314-y)*.496;
+  const supportTips=[];
+
+  for(let row=0;row<6;row++){
+    const n=[4,6,9,12,15,18][row];
+    for(let i=0;i<n;i++){
+      const angle=(i-.5*row)*tau/n;
+      const y=314-46.4*row+3*Math.sin(row*12+i*8);
+      const radius=rimRadius(y);
+      supportTips.push({angle,point:polar(angle,y,radius),front:i<=row});
+    }
+  }
+  supportTips.sort((a,b)=>Number(b.front)-Number(a.front));
+  for(const {point,angle:a} of supportTips){
+    const tip=point.clone().add(V(0,30,0));
+    const branch=t=>tip.clone().add(polar(a,7*t*t,-32*t));
+    leaf(branch(1),branch(0),6,pineColors[1]);
+    for(let i=0;i<13;i++){
+      const u=i/12,rootPoint=branch(u);
+      for(const sign of [-1,1]){
+        const len=(.51+u*.86)*(7+5*rnd());
+        const end=rootPoint.clone().add(polar(a+sign*(.62+rnd()*.51),(rnd()-.6)*11,len));
+        leaf(rootPoint,end,2.1+u*2.35,pineColors[1+Math.floor(rnd()*4)]);
+        leaf(rootPoint,rootPoint.clone().add(polar(a+sign*.38,-len*.6,len*.68)),2.8,pineColors[1+i%3]);
+      }
+    }
+  }
+  const twigs=new T.BufferGeometry();
+  twigs.setAttribute("position",new T.Float32BufferAttribute(pts,3));
+  twigs.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  const twigMesh=add(twigs,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+  pts.length=colors.length=0;
+  const models=new Map();
+  const lid=tube(3.2,3.8,4,12),ring=new T.TorusGeometry(1.95,.52,6,18);
+  function mount(k,params){
+    if(models.has(k))return;
+    const loc=records.get(k),group=new T.Group();
+    group.position.copy(loc.point);
+    group.rotation.y=loc.angle;
+    scene.add(group);
+    const [n,curve,ix,style]=params;
+    const inset=12.1+curve*.78,shoulder=[.12,.4,.8,.96][style];
+    const a=pi/n, steps=8*n,levels=7;
+    const positions=[],uv=[],faces=[];
+    const xy=(ang,r)=>new T.Vector2(Math.sin(ang)*r,Math.cos(ang)*r);
+    const rim=[];
+    for(let i=0;i<n;i++){
+      const z=2*a*i;
+      for(const sign of [-1,1]){
+        const v=new T.CubicBezierCurve(xy(z,20),xy(z+sign*a*shoulder,20.7),xy(z+sign*a*.94,inset+1.6),xy(z+sign*a,inset));
+        for(let j=0;j<4;j++)rim.push(v.getPoint(sign<0?1-j/4:j/4));
+      }
+    }
+    for(let row=-levels;row<=levels;row++){
+      const lat=row/levels*pi*.5,r=Math.cos(lat),depth=8*Math.sin(lat);
+      for(let j=0;j<steps;j++){
+        const edge=rim[j],x=edge.x*r,y=edge.y*r;
+        positions.push(x,y,depth);
+        uv.push(x/42+.5,y/42+.5);
+        if(row===levels)continue;
+        const p=(row+levels)*steps+j,q=p-j+(j+1)%steps;
+        faces.push(p,p+steps,q,q,p+steps,q+steps);
+      }
+    }
+    const geo=new T.BufferGeometry();
+    geo.setIndex(faces);geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+    geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
+    const mat=solid(palettes[ix][1],28);
+    mat.side=T.DoubleSide;
+    mat.specular.set(0x302412);
+    const ball=add(geo,mat,0,0,0,group);
+    const img=new Image();
+    const record={group,ball,img,ready:false};
+    models.set(k,record);
+    const artwork=toy(params).replace('viewBox="-26 -26 52 52"','width="256" height="256" viewBox="-21 -21 42 42"');
+    img.onload=()=>{
+      const tex=new T.Texture(img);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;
+      mat.map=tex;mat.color.set(0xffffff);mat.needsUpdate=true;
+      record.ready=true;requestDraw();
+    };
+    img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(artwork);
+    add(lid,gold,0,20,0,group);
+    add(ring,gold,0,23,0,group);
+    if(loc.owner==="self"){
+      const stem=z=>V(0,29+z*z*5,-z*38);
+      leaf(stem(1),stem(0),5,pineColors[1]);
+      for(let j=0;j<20;j++){
+        const t=j/20,p=stem(t),sign=j%2?1:-1;
+        leaf(p,p.clone().add(V(sign*(4+7*t),Math.sin(j*4)*5,6+t*5)),1.6+t*2,pineColors[1+j%4]);
+      }
+      const branch=new T.BufferGeometry();
+      branch.setAttribute("position",new T.Float32BufferAttribute(pts,3));
+      branch.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+      add(branch,twigMesh.material,0,0,0,group);
+      pts.length=colors.length=0;
+    }
+    const cord=[V(0,25,0),V(0,30,0)];
+    group.add(new T.Line(new T.BufferGeometry().setFromPoints(cord),new T.LineBasicMaterial({color:0xe9ba64})));
+  }
+  let angle=0,zoom=1,elevation=.091,pan=0,scheduled=false,guestFocus=null;
+  const ahead=pos=>Math.cos(pos.angle-angle);
+  function placeCamera(viewAngle=angle,magnification=zoom,tilt=elevation,shift=pan){
+    camera.position.copy(polar(viewAngle,200+shift+1340*Math.sin(tilt),1340*Math.cos(tilt)));
+    camera.zoom=magnification;camera.lookAt(0,200+shift,0);
+    camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  }
+  function project(v){
+    const p=v.clone().project(camera);
+    return {x:(1+p.x)*180,y:(1-p.y)*208,depth:p.z};
+  }
+  function requestDraw(){
+    if(!scheduled){scheduled=true;requestAnimationFrame(draw)}
+  }
+  function paint(viewAngle){
+    if(renderer)renderer.render(scene,camera);
+    else paintCPU(viewAngle);
+  }
+  function draw(){
+    scheduled=false;
+    if(mode==="done"&&guestFocus!==null){
+      const guestAngle=records.get(guestFocus).angle;
+      placeCamera(guestAngle,1,.091,0);
+      paint(guestAngle);
+      const c=copy.getContext("2d");c.clearRect(0,0,540,624);
+      c.drawImage(pine,0,0,540,624);
+      const p=project(records.get(guestFocus).point);
+      c.beginPath();c.arc(p.x*1.5,p.y*1.5,40,0,tau);
+      c.strokeStyle="#fff6c2";c.lineWidth=2.2;c.stroke();
+    }
+    placeCamera();paint(angle);
+    const scale=area.clientWidth/360;
+    for(const b of el("hung").children){
+      const entry=records.get(+b.dataset.toy),p=project(entry.point);
+      const facing=ahead(entry);
+      b.hidden=facing<.24||p.x<14||p.x>346||p.y<14||p.y>402;
+      if(b.hidden)continue;
+      b.style.width=clamp(44*zoom*scale,40,74)+"px";
+      b.style.left=p.x/3.6+"%";
+      b.style.top=p.y/4.16+"%";
+      b.style.zIndex=Math.round(facing*100);
+    }
+    el("out").disabled=zoom<=1.001;
+    el("in").disabled=zoom>=2.299;
+    status.hidden=true;
+  }
+  const pointers=new Map();
+  let dragged=false,gap=0,blockUntil=0;
+  function adjust(v){
+    zoom=clamp(v,1,2.3);
+    const edge=212*(1-1/zoom);
+    pan=clamp(pan,-edge,edge);
+    requestDraw();
+  }
+  function distance(){
+    const a=Array.from(pointers.values());
+    return a.length<2?0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+  }
+  area.addEventListener("pointerdown",e=>{
+    if(carry||e.button!==0)return;
+    if(!pointers.size){dragged=false;blockUntil=0}
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size>1){dragged=true;gap=distance()}
+    e.target.setPointerCapture(e.pointerId);
+  });
+  area.addEventListener("pointermove",e=>{
+    const p=pointers.get(e.pointerId);if(!p)return;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    if(!dragged&&Math.hypot(dx,dy)<5)return;
+    if(!area.hasPointerCapture(e.pointerId))area.setPointerCapture(e.pointerId);
+    dragged=true;area.classList.add("drag");
+    p.x=e.clientX;p.y=e.clientY;
+    if(pointers.size>1){
+      const d=distance();if(gap>2)adjust(zoom*d/gap);gap=d;
+    }else{
+      angle-=dx/area.clientWidth*4.8/Math.sqrt(zoom);
+      if(zoom>1.01)pan+=dy*416/area.clientHeight/zoom;
+      else elevation=clamp(elevation+dy*.0016,-.055,.245);
+      adjust(zoom);
+    }
+  });
+  function stop(e){
+    pointers.delete(e.pointerId);
+    if(dragged)blockUntil=performance.now()+400;
+    if(!pointers.size)area.classList.remove("drag");
+  }
+  area.addEventListener("pointerup",stop);
+  area.addEventListener("pointercancel",stop);
+  area.addEventListener("click",e=>{
+    if(e.detail&&performance.now()<blockUntil){e.stopImmediatePropagation();e.preventDefault()}
+  },true);
+  area.addEventListener("wheel",e=>{
+    if(carry||e.ctrlKey||e.metaKey||!e.deltaY)return;
+    const z=clamp(zoom*Math.exp(-e.deltaY*.0018),1,2.3);
+    if(z===zoom)return;
+    e.preventDefault();adjust(z);
+  },{passive:false});
+  el("left").onclick=()=>{angle-=pi/6;requestDraw()};
+  el("right").onclick=()=>{angle+=pi/6;requestDraw()};
+  el("in").onclick=()=>adjust(zoom+.325);
+  el("out").onclick=()=>adjust(zoom-.325);
+  new ResizeObserver(requestDraw).observe(area);
+  function paintCPU(viewAngle){
+    const c=pine.getContext("2d");
+    c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,360,416);
+    const path=(points,color)=>{
+      c.fillStyle=color;c.beginPath();for(const p of points)c.lineTo(p.x,p.y);c.closePath();c.fill();
+    };
+    const blob=(p,r,col,ratio=1)=>{
+      c.fillStyle=col;c.beginPath();c.ellipse(p.x,p.y,r*zoom*ratio,r*zoom,0,0,tau);c.fill();
+    };
+    const lines=(a,b,color,width)=>{
+      c.strokeStyle=color;c.lineWidth=width*zoom;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();
+    };
+    for(const d of dots)blob(project(d),1,"#e1ba7b86");
+    blob(project(V(0,5,0)),8,"#13433131",12);
+    const stump=project(V(0,28,0));
+    lines(project(V(0,30,0)),project(V(0,355,0)),"#705136",9);
+    path([[-37,-22],[37,-22],[30,22],[-30,22]].map(([x,y])=>({x:stump.x+x*zoom,y:stump.y+y*zoom})),"#b46c39");
+    for(const y of [7,11])lines({x:stump.x-32*zoom,y:stump.y+y*zoom},{x:stump.x+32*zoom,y:stump.y+y*zoom},"#e5af5d",2);
+    const triangles=[], matrix=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    const color=new T.Color(),v=new T.Vector3();
+    for(const mesh of [canopy,twigs]){
+    const pv=mesh.attributes.position,cv=mesh.attributes.color;
+    for(let i=mesh===canopy?30:0;i<pv.count;i+=3){
+      const points=[];
+      for(let j=0;j<3;j++){
+        v.fromBufferAttribute(pv,i+j).applyMatrix4(matrix);
+        points.push({x:(v.x+1)*180,y:(1-v.y)*208,depth:v.z});
+      }
+      if(points.every(pt=>pt.x<0||pt.x>360||pt.y<0||pt.y>416))continue;
+      triangles.push([points,points[0].depth+points[1].depth+points[2].depth,"#"+color.fromBufferAttribute(cv,i).getHexString()]);
+    }
+    }
+    triangles.sort((a,b)=>b[1]-a[1]);
+    for(const [p,,col] of triangles)path(p,col);
+    const top=project(V(0,374,0));
+    for(let i=0;i<10;i++)path([top,project(stars[i]),project(stars[(i+1)%10])],i%2?"#ffdb68":"#dc8f26");
+    for(const v of bulbs){
+      if(v.x*Math.sin(viewAngle)+v.z*Math.cos(viewAngle)>0){
+        const p=project(v);blob(p,5.4,"#ffe77940");blob(p,1.9,"#ffeea9");
+      }
+    }
+    for(const [k,obj] of models){
+      const a=records.get(k).angle-viewAngle;
+      if(Math.cos(a)<-.1||!obj.ready)continue;
+      const p=project(records.get(k).point),size=22*zoom;
+      const w=size*Math.hypot(Math.cos(a),.38*Math.sin(a));
+      lines(p,{x:p.x,y:p.y-size*1.35},"#d39532",1.3);
+      c.drawImage(obj.img,p.x-w,p.y-size,w*2,size*2);
+    }
+  }
+  const examples=new Map([
+    [1,[7,3,0,1,1,2]],[5,[6,2,1,0,1,5]],
+    [7,[10,7,2,3,3,3]],[9,[5,4,4,1,2,4]],[10,[6,8,1,3,0,3]],
+    [13,[8,1,0,1,0,2]],[16,[5,1,3,0,1,6]],[18,[7,8,1,3,1,1]],[20,[9,8,5,1,3,2]]
+  ]);
+  const MY_TOY=0;
+  let mode="write",returnPage="write",detail=null,carry=null;
+  const input=el("wish"),handle=el("preview"),ghost=el("ghost"),hint=el("how");
+  const count=n=>n+" "+(n%100>=11&&n%100<=14?"игрушек":n%10===1?"игрушка":n%10>=2&&n%10<=4?"игрушки":"игрушек");
+  const announce=s=>el("voice").textContent=s;
+  const ownsToy=()=>records.has(MY_TOY);
+  function closeToAnother(point){
+    for(const entry of records.values()){
+      if(point.distanceToSquared(entry.point)<40*40)return true;
+    }
+    return false;
+  }
+  function insert(k,features,owner,pos){
+    if(records.has(k)||!pos||!pos.toArray().every(Number.isFinite))return false;
+    if(!Array.isArray(features)||features.length!==6)return false;
+    if(!features.every((v,i)=>Number.isInteger(v)&&v>=(i===0?4:0)&&v<=[13,8,6,3,3,7][i]))return false;
+    if(owner==="self"&&(ownsToy()||k!==MY_TOY||pos.y<38||pos.y>357||Math.hypot(pos.x,pos.z)>195||closeToAnother(pos)))return false;
+    const params=Object.freeze([...features]);
+    records.set(k,Object.freeze({point:Object.freeze(pos.clone()),angle:Math.atan2(pos.x,pos.z),owner,params}));
+    mount(k,params);return true;
+  }
+  if(demo)for(const [k,v] of examples)insert(k,v,"guest",supportTips[k].point);
+  function page(name){
+    mode=name==="write"&&ownsToy()?"done":name;
+    for(const id of ["welcome","write","done","inspect"])el(id).hidden=mode!==id;
+    requestDraw();
+  }
+  function inspect(k){
+    if(carry)return;
+    if(mode!=="inspect")returnPage=mode;
+    detail=k;
+    const own=k===MY_TOY;
+    el("owner").textContent=own?"Ваша игрушка":"Игрушка гостя";
+    el("detail").innerHTML=toy(records.get(k).params,true);
+    el("rights").textContent=own?"Другие гости могут только смотреть":"Только просмотр";
+    page("inspect");
+    announce(el("owner").textContent);
+    el("back").focus({preventScroll:true});
+  }
+  function render(highlight=null){
+    el("total").textContent=count(records.size);
+    el("hung").replaceChildren();
+    for(const [k,entry] of records){
+      const b=document.createElement("button");
+      b.type="button";b.dataset.toy=k;b.hidden=true;
+      b.className="fw-spot fw-toy"+(k===highlight?" fw-new":"");
+      b.setAttribute("aria-label",entry.owner==="self"?"Ваша игрушка":"Игрушка гостя "+k);
+      b.addEventListener("click",()=>inspect(k));
+      el("hung").append(b);
+    }
+    requestDraw();
+  }
+  function back(){
+    page(returnPage);
+    el("hung").querySelector('[data-toy="'+detail+'"]')?.focus({preventScroll:true});
+  }
+  el("back").addEventListener("click",back);
+  let limitText="Одна игрушка на браузер";
+  const normal="Перетащите игрушку на ёлку";
+  function message(text,warning=false){
+    if(hint.textContent!==text)hint.textContent=text;
+    hint.classList.toggle("invalid",warning);
+  }
+  function preview(){
+    const fig=fromWords(input.value);
+    handle.disabled=!canPlace||ownsToy()||!fig;
+    handle.innerHTML=fig&&!ownsToy()?toy(fig,true):"";
+    message(fig?normal:"Сначала напишите пожелание");
+  }
+  input.addEventListener("input",preview);
+  input.addEventListener("focus",()=>{if(input.value===input.defaultValue)input.select()});
+  const raycaster=new T.Raycaster();
+  const outside=new T.Mesh(new T.CylinderGeometry(rimRadius(350),rimRadius(47),303,144,1,true),new T.MeshBasicMaterial());
+  outside.position.y=198.5;outside.updateMatrixWorld();
+  const busy="Здесь уже висит игрушка";
+  const miss="Перетащите игрушку на ветку";
+  function testDrop(x,y){
+    const bounds=area.getBoundingClientRect();
+    const u=(x-bounds.left)/bounds.width,v=(y-bounds.top)/bounds.height;
+    if(u<0||u>1||v<0||v>1)return {state:"away",text:miss};
+    placeCamera();
+    const ndc=new T.Vector2(2*u-1,1-2*v);
+    raycaster.setFromCamera(ndc,camera);
+    for(const entry of records.values()){
+      if(ahead(entry)<.05)continue;
+      const p=project(entry.point);
+      if(Math.hypot(p.x-u*360,p.y-v*416)<35*zoom)return {state:"taken",text:busy};
+    }
+    const hit=raycaster.intersectObjects([pineMesh,twigMesh],false)[0];
+    if(!hit||hit.point.y<41||hit.point.y>349)return {state:"away",text:miss};
+    const surface=raycaster.intersectObject(outside,false)[0];
+    const distance=Math.min(hit.distance-10,surface?.distance??Infinity);
+    const point=raycaster.ray.at(distance,V(0,0,0));
+    if(closeToAnother(point))return {state:"taken",text:busy};
+    return {state:"ok",text:"Отпустите, чтобы повесить",point};
+  }
+  function follow(x,y){
+    if(!carry)return;
+    carry.x=x;carry.y=y;
+    const room=root.getBoundingClientRect(),tree=area.getBoundingClientRect();
+    const hovering=x>=tree.left&&x<=tree.right&&y>=tree.top&&y<=tree.bottom;
+    const size=hovering?tree.width/360*54*zoom:70;
+    ghost.style.width=size+"px";
+    ghost.style.left=clamp(x-room.left,size/2,room.width-size/2)+"px";
+    ghost.style.top=clamp(y-room.top,size/2,room.height-size/2)+"px";
+    const target=testDrop(x,y);
+    ghost.dataset.state=target.state;
+    const text=carry.id===null&&target.state==="ok"?"Enter, чтобы повесить":target.text;
+    message(text,target.state==="taken");
+    return target;
+  }
+  function lift(id,x,y){
+    if(!canPlace||pending||ownsToy()||mode!=="write"||carry||pointers.size)return false;
+    const params=fromWords(input.value);
+    if(!params)return false;
+    carry={id,x,y,params};
+    handle.classList.add("carrying");
+    ghost.innerHTML=toy(params);ghost.hidden=false;
+    input.readOnly=true;
+    follow(x,y);
+    return true;
+  }
+  function putBack(text=normal,warning=false){
+    const id=carry?.id;
+    carry=null;
+    if(id!=null&&handle.hasPointerCapture(id))handle.releasePointerCapture(id);
+    handle.classList.remove("carrying");
+    ghost.hidden=true;ghost.replaceChildren();
+    input.readOnly=false;
+    message(text,warning);
+  }
+  function complete(x,y){
+    if(!carry||ownsToy())return;
+    const result=testDrop(x,y);
+    if(result.state!=="ok"){
+      if(carry.id===null){message(result.text,true);return}
+      putBack(result.text,true);
+      return;
+    }
+    const params=carry.params;
+    if(!demo){
+      putBack();
+      pending=true;handle.disabled=true;input.readOnly=true;
+      message("Вешаю игрушку…");
+      connect({params,xyz:result.point.toArray()}).finally(()=>{
+        pending=false;
+        if(!ownsToy()){input.readOnly=false;handle.disabled=!canPlace||!fromWords(input.value)}
+      });
+      return;
+    }
+    if(!insert(MY_TOY,params,"self",result.point)){putBack(busy,true);return}
+    putBack();
+    finish(true);
+    return;
+  }
+  function finish(animate){
+    if(carry)putBack();
+    guestFocus=MY_TOY;
+    input.value="";input.disabled=true;handle.disabled=true;handle.replaceChildren();
+    render(animate?MY_TOY:null);page("done");
+    announce("Ваша игрушка на ёлке. "+limitText+".");
+  }
+  handle.addEventListener("dragstart",e=>e.preventDefault());
+  handle.addEventListener("pointerdown",e=>{
+    if(e.button!==0||!e.isPrimary||ownsToy())return;
+    if(carry?.id===null)putBack();
+    input.blur();
+    if(lift(e.pointerId,e.clientX,e.clientY)){
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+    }
+  });
+  handle.addEventListener("pointermove",e=>{
+    if(carry?.id===e.pointerId)follow(e.clientX,e.clientY);
+  });
+  handle.addEventListener("pointerup",e=>{
+    if(carry?.id===e.pointerId)complete(e.clientX,e.clientY);
+  });
+  for(const type of ["pointercancel","lostpointercapture"]){
+    handle.addEventListener(type,e=>{if(carry?.id===e.pointerId)putBack()});
+  }
+  window.addEventListener("blur",()=>{if(carry)putBack()});
+  handle.addEventListener("blur",()=>{if(carry?.id===null)putBack()});
+  handle.addEventListener("keydown",e=>{
+    if(ownsToy()||carry&&carry.id!==null)return;
+    const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+    if(!(e.key in dirs)&&e.key!=="Enter"&&e.key!==" ")return;
+    e.preventDefault();
+    const r=area.getBoundingClientRect();
+    if(!carry){
+      lift(null,r.left+r.width*.5,r.top+r.height*.5);
+      if(carry)message("Стрелки для перемещения, Enter для выбора");
+      return;
+    }
+    if(e.key in dirs){
+      const [dx,dy]=dirs[e.key],d=e.shiftKey?2:10;
+      follow(clamp(carry.x+dx*d,r.left,r.right),clamp(carry.y+dy*d,r.top,r.bottom));
+    }else if(!e.repeat)complete(carry.x,carry.y);
+  });
+  root.addEventListener("keydown",e=>{
+    if(e.key!=="Escape")return;
+    if(carry)putBack();
+    else if(mode==="inspect")back();
+  });
+  const tgFields=new URLSearchParams(launch&&tg?.initData||"");
+  tgFields.delete("hash");
+  const telegramProof=tgFields.toString();
+  let expired=false;
+  async function connect(item=null){
+    if(expired)return;
+    if(demo||(!item&&(requesting||pending||document.hidden)))return;
+    if(!item)requesting=true;
+    try{
+      const response=await fetch("https://yolka-wishes-27-1dobo.seasonalbeaver129.chatgpt.site/api/tree",{credentials:"omit",
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({guest,auth:telegramProof,launch,since:cursor,item}),signal:AbortSignal.timeout(14000)
+      });
+      if(response.status===401){
+        expired=true;canPlace=false;page("welcome");
+        el("welcome").querySelector("span").textContent="Нажмите «Нарядить ёлку» в чате с ботом. Если ёлка уже открыта, закройте её и попробуйте ещё раз.";
+        sync("Откройте ёлку в Telegram");return;
+      }
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      limitText=data.viaTelegram?"Одна игрушка на участника":"Одна игрушка на браузер";
+      if(el("rule").textContent!==limitText){el("rule").textContent=limitText;el("limit").textContent=limitText}
+      const wasReady=canPlace;
+      let changed=false,created=false;
+      for(const row of data.items){
+        if(row.id<=cursor)continue;
+        if(insert(row.mine?MY_TOY:row.id,row.params,row.mine?"self":"guest",V(row.x,row.y,row.z))){
+          changed=true;if(row.mine)created=true;
+        }
+        cursor=row.id;
+      }
+      canPlace=data.verified&&!ownsToy();
+      if(!wasReady&&canPlace&&!pending)preview();
+      if(created){
+        if(!item)angle=records.get(MY_TOY).angle;
+        finish(true);
+      }else if(changed)render();
+      if(!ownsToy()&&mode!=="inspect")page(canPlace?"write":"welcome");
+      if(!ownsToy()&&mode==="inspect")returnPage=canPlace?"write":"welcome";
+      if(item&&!ownsToy())message(data.reason==="occupied"?"Место заняли. Выберите другую ветку":"Не получилось. Обновите ёлку",true);
+      lastSync=Date.now();
+      el("show").disabled=false;
+      sync("Общая ёлка · онлайн");
+    }catch{
+      sync("Нет связи с ёлкой. Пробую снова…");
+      if(item)message("Проверьте связь и повторите",true);
+    }finally{if(!item)requesting=false}
+  }
+  if(demo){
+    input.value="Пусть мы чаще будем вместе";
+    sync("Пример · игрушки видны только здесь");
+  }
+  const dlg=el("dialog"),movie=el("movie"),progress=el("progress");
+  let job=0,objectURL="";
+  el("hide").onclick=()=>dlg.close();
+  dlg.addEventListener("close",()=>{job++;if(objectURL){URL.revokeObjectURL(objectURL);objectURL=""}movie.hidden=true;movie.removeAttribute("src");requestDraw()});
+  el("show").disabled=!demo;
+  el("show").onclick=async()=>{
+    if(carry||pending)return;
+    const id=++job;
+    dlg.showModal();progress.hidden=false;progress.textContent="Готовлю анимацию…";movie.hidden=true;
+    const start=angle,initial=records.size;
+    try{
+      const {GIFEncoder,quantize,applyPalette}=await import("./gifenc.mjs");
+      const gif=GIFEncoder();
+      const stage=document.createElement("canvas");
+      stage.width=320;stage.height=370;
+      const frame=stage.getContext("2d",{willReadFrequently:true});
+      const frames=renderer?36:14;
+      for(let j=0;j<frames;j++){
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        if(job!==id)return;
+        if(initial!==records.size){progress.textContent="Появилась новая игрушка. Откройте превью заново.";return}
+        const a=start+tau*j/frames;
+        placeCamera(a,1,.091,0);paint(a);
+        frame.fillStyle="#eaf3ed";frame.fillRect(0,0,320,370);frame.drawImage(pine,0,0,320,370);
+        const pixels=frame.getImageData(0,0,320,370).data;
+        const palette=quantize(pixels,128);
+        gif.writeFrame(applyPalette(pixels,palette),320,370,{palette,delay:Math.round(6000/frames),repeat:0});
+        progress.textContent="Готовлю анимацию · "+Math.round(100*(j+1)/frames)+"%";
+      }
+      gif.finish();objectURL=URL.createObjectURL(new Blob([gif.bytes()],{type:"image/gif"}));
+      movie.src=objectURL;movie.hidden=false;progress.hidden=true;
+    }catch{progress.textContent="Не удалось собрать превью. Попробуйте ещё раз."}
+    finally{placeCamera();requestDraw()}
+  };
+  preview();render();page(launch?"welcome":"write");
+  if(!demo){
+    connect();setInterval(()=>connect(),2500);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)connect()});
+  }
+  draw();
+})().catch(err=>{
+  const label=document.getElementById("fw-status");
+  label.hidden=false;
+  label.textContent="Не удалось отобразить ёлку в 3D.";
+  console.error(err);
+});
+</script>
+
+</body></html>
