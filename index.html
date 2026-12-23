@@ -34,7 +34,20 @@
  </div>
  <output id="fw-notice" hidden></output>
 </header>
-<dialog id="fw-dialog"><div class="poster"><h3>Вращение ёлки</h3><span id="fw-progress" role="status">Готовлю анимацию…</span><img id="fw-movie" alt="Вращение ёлки с текущими игрушками" hidden><button type="button" class="fw-alt" id="fw-hide">Вернуться к ёлке</button></div></dialog>
+<dialog id="fw-dialog" aria-labelledby="fw-postname">
+  <div class="poster">
+    <div><h3 id="fw-postname">Анимация для поста</h3><div id="fw-postcount" aria-live="polite"></div></div>
+    <div class="film"><img id="fw-movie" alt="Вращение ёлки с текущими игрушками" hidden><span id="fw-progress" role="status">Готовлю анимацию…</span></div>
+    <div id="fw-exports" hidden>
+      <button id="fw-sharegif" type="button" class="fw-alt" hidden>Поделиться GIF</button>
+      <a id="fw-gif" class="fw-alt" download="yolka-2027.gif">Скачать GIF</a>
+      <button type="button" id="fw-url">Скопировать ссылку на ёлку</button>
+      <input id="fw-manualurl" aria-label="Ссылка на ёлку" readonly hidden>
+    </div>
+    <p id="fw-help">Добавьте подпись к GIF в Telegram. В чате останется версия на момент отправки.</p>
+    <button type="button" id="fw-hide">Вернуться к ёлке</button>
+  </div>
+</dialog>
 
 <div class="fw-room">
  <section class="fw-hall" aria-label="Общая ёлка">
@@ -179,7 +192,24 @@ textarea:focus{border-color:#3a7768;box-shadow:0 0 0 3px #46786316}
 #fw-dialog{padding:0;border:none;background:var(--cream);color:var(--green);border-radius:24px;width:min(94vw,400px)}
 #fw-dialog::backdrop{background:#05172eb5}
 .poster{padding:22px;text-align:center;display:grid;gap:18px;justify-items:center}
-#fw-movie{width:100%;max-height:62svh;object-fit:contain;display:block;border-radius:12px}
+
+#fw-dialog{max-height:94svh;overscroll-behavior:contain}
+#fw-dialog .poster{gap:12px;padding:20px}
+#fw-dialog h3{font-size:1.75rem}
+#fw-postcount{font-size:.92rem;color:var(--text);margin-top:5px}
+#fw-dialog .film{width:100%;min-height:80px;position:relative;display:grid;place-items:center}
+#fw-movie{max-width:100%;height:auto;max-height:clamp(175px,calc(93svh - 344px),410px);object-fit:contain;display:block;border-radius:14px}
+#fw-movie:not([hidden])+#fw-progress{position:absolute;bottom:10px;justify-self:center;padding:6px 12px;border-radius:14px;color:#fff;background:#123f3aeb;font-size:.875rem}
+#fw-exports{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;width:100%}
+#fw-exports .fw-alt{display:inline-flex;align-items:center;justify-content:center;flex:1;padding:10px 8px;white-space:nowrap;min-height:44px;text-decoration:none;font-size:.94rem}
+#fw-gif{cursor:pointer}
+#fw-sharegif:not([hidden])+#fw-gif{color:var(--green);background:transparent;box-shadow:inset 0 0 0 1px var(--green)}
+#fw-url,#fw-hide{width:100%;font-size:.95rem;min-height:36px;text-underline-offset:4px;text-decoration:underline}
+#fw-help{font-size:.89rem;line-height:1.4;color:var(--text);max-width:340px}
+#fw-manualurl{width:100%;color:var(--green);background:#fff;border:1px solid #c0d0cc;padding:5px}
+#fw-hide{text-decoration:none;border-top:1px solid #dcdac9;padding-top:12px;font-weight:600}
+@media(max-width:370px),(max-height:650px){#fw-dialog .poster{padding:14px;gap:7px}#fw-exports .fw-alt{font-size:.875rem}#fw-dialog h3{font-size:1.48rem}}
+
 .fw-spot{position:absolute;transform:translate(-50%,-50%);width:44px;aspect-ratio:1;display:grid;place-items:center;padding:0;border-radius:50%}
 .fw-spot:hover,.fw-spot:focus-visible{box-shadow:0 0 0 1.5px #fff3bc}
 .fw-new:after{content:"";position:absolute;inset:4%;border:1.5px solid #fff4ad;border-radius:50%;animation:fw-wave 1.7s ease-out 2 forwards;pointer-events:none}
@@ -1155,6 +1185,8 @@ textarea{scrollbar-width:thin}
       if(item&&!ownsToy())message(data.reason==="occupied"?"Место заняли. Выберите другую ветку":"Не получилось. Обновите ёлку",true);
       lastSync=Date.now();
       el("show").disabled=false;
+      if(dlg.open&&changed)queueMovie();
+      else if(postRequested&&!dlg.open&&!carry&&!pending)openPost();
       sync("Общая ёлка · онлайн");
     }catch{
       sync("Нет связи с ёлкой. Пробую снова…");
@@ -1162,16 +1194,55 @@ textarea{scrollbar-width:thin}
     }finally{if(!item)requesting=false}
   }
   const dlg=el("dialog"),movie=el("movie"),progress=el("progress");
-  let job=0,objectURL="";
+  let job=0,objectURL="",refresh=0,activeFile=null,postRequested=location.hash==="#post";
+  const download=el("gif"),shareFile=el("sharegif"),exportsBox=el("exports"),postCount=el("postcount");
+  const directLink=el("link").value;
+  const help=el("help"),helpText=help.textContent;
   el("hide").onclick=()=>dlg.close();
-  dlg.addEventListener("close",()=>{job++;if(objectURL){URL.revokeObjectURL(objectURL);objectURL=""}movie.hidden=true;movie.removeAttribute("src");requestDraw()});
+  el("url").onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(directLink);
+      el("url").textContent="Ссылка скопирована";
+      setTimeout(()=>el("url").textContent="Скопировать ссылку на ёлку",2500);
+    }catch{const f=el("manualurl");f.hidden=false;f.value=directLink;f.focus();f.select()}
+  };
+  shareFile.onclick=async()=>{
+    if(!activeFile)return;
+    try{await navigator.share({files:[activeFile]})}
+    catch(e){if(e.name!=="AbortError")help.textContent="Не получилось открыть список приложений. Скачайте GIF и прикрепите его к своему посту."}
+  };
+  dlg.addEventListener("close",()=>{
+    job++;clearTimeout(refresh);postRequested=false;activeFile=null;
+    if(objectURL)URL.revokeObjectURL(objectURL);
+    objectURL="";download.removeAttribute("href");movie.hidden=true;movie.removeAttribute("src");
+    exportsBox.hidden=true;el("manualurl").hidden=true;requestDraw();
+    if(location.hash==="#post")history.replaceState(null,"",location.pathname+location.search);
+  });
+  function openPost(){
+    if(dlg.open||carry||pending)return;
+    spin(false);postRequested=false;
+    dlg.showModal();queueMovie(0);
+  }
   el("show").disabled=true;
-  el("show").onclick=async()=>{
-    spin(false);
-    if(carry||pending)return;
+  el("show").onclick=openPost;
+  window.addEventListener("hashchange",()=>{
+    postRequested=location.hash==="#post";
+    if(postRequested&&!el("show").disabled)openPost();
+  });
+  function queueMovie(delay=450){
+    clearTimeout(refresh);
     const id=++job;
-    dlg.showModal();progress.hidden=false;progress.textContent="Готовлю анимацию…";movie.hidden=true;
-    const start=angle,initial=records.size;
+    exportsBox.hidden=true;activeFile=null;progress.hidden=false;
+    progress.textContent=objectURL?"Обновляю анимацию…":"Готовлю анимацию…";
+    postCount.textContent=count(records.size);
+    help.textContent=helpText;
+    refresh=setTimeout(()=>buildMovie(id),delay);
+  }
+  async function buildMovie(id){
+    if(job!==id||!dlg.open)return;
+    const initial=records.size;
+    const latest=Array.from(records.values()).at(-1);
+    const start=latest?latest.angle*.7:angle;
     try{
       const {GIFEncoder,quantize,applyPalette}=await import("./gifenc.mjs");
       const gif=GIFEncoder();
@@ -1183,7 +1254,7 @@ textarea{scrollbar-width:thin}
       for(let j=0;j<frames;j++){
         await new Promise(resolve=>requestAnimationFrame(resolve));
         if(job!==id)return;
-        if(initial!==records.size){progress.textContent="Появилась новая игрушка. Откройте превью заново.";return}
+        if(initial!==records.size){queueMovie();return}
         const a=start+tau*j/frames;
         placeCamera(a,1,.091,0);paint(a);
         frame.drawImage(backdrop,0,0,320,370);frame.drawImage(pine,0,0,320,370);
@@ -1192,9 +1263,22 @@ textarea{scrollbar-width:thin}
         gif.writeFrame(applyPalette(pixels,palette),320,370,{palette,delay:Math.round(6000/frames),repeat:0});
         progress.textContent="Готовлю анимацию · "+Math.round(100*(j+1)/frames)+"%";
       }
-      gif.finish();objectURL=URL.createObjectURL(new Blob([gif.bytes()],{type:"image/gif"}));
+      gif.finish();
+      if(job!==id||!dlg.open)return;
+      const data=new Blob([gif.bytes()],{type:"image/gif"});
+      if(objectURL)URL.revokeObjectURL(objectURL);
+      objectURL=URL.createObjectURL(data);
       movie.src=objectURL;movie.hidden=false;progress.hidden=true;
-    }catch{progress.textContent="Не удалось собрать превью. Попробуйте ещё раз."}
+      download.href=objectURL;download.download="yolka-2027-"+initial+".gif";
+      shareFile.hidden=true;
+      if(navigator.share&&navigator.canShare&&typeof File==="function"){
+        try{
+          const file=new File([data],download.download,{type:data.type});
+          if(navigator.canShare({files:[file]})){activeFile=file;shareFile.hidden=false}
+        }catch{}
+      }
+      exportsBox.hidden=false;
+    }catch{if(id===job)progress.textContent="Не удалось собрать превью. Попробуйте ещё раз."}
     finally{placeCamera();requestDraw()}
   };
   const rotation=el("rotate");
